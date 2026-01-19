@@ -5,6 +5,7 @@ import { Upload, RotateCcw } from 'lucide-react';
 export default function Page() {
   const [uploadedLogo, setUploadedLogo] = useState(null);
   const [logoSize, setLogoSize] = useState(150);
+  const [logoRotation, setLogoRotation] = useState(0);
   const [logoPosition, setLogoPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -36,6 +37,28 @@ export default function Page() {
 
   const priceBreakdown = calculatePrice();
 
+  const checkCollision = () => {
+    if (!uploadedLogo) return false;
+    
+ 
+    const printableWidth = 192;
+    const printableHeight = 256;
+    
+  
+    const rad = (logoRotation * Math.PI) / 180;
+    const  rotatedWidth = Math.abs(logoSize * Math.cos(rad)) + Math.abs(logoSize * Math.sin(rad));
+    const rotatedHeight = Math.abs(logoSize * Math.sin(rad)) + Math.abs(logoSize * Math.cos(rad));
+   
+    const exceedsLeft = logoPosition.x - rotatedWidth / 2 < -printableWidth / 2;
+    const exceedsRight = logoPosition.x + rotatedWidth / 2 > printableWidth / 2;
+    const exceedsTop = logoPosition.y - rotatedHeight / 2 < -printableHeight / 2;
+    const exceedsBottom = logoPosition.y + rotatedHeight / 2 > printableHeight / 2;
+    
+    return exceedsLeft || exceedsRight || exceedsTop || exceedsBottom;
+  };
+
+  const hasCollision = checkCollision();
+
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
     if (file && (file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/jpg')) {
@@ -54,6 +77,7 @@ export default function Page() {
     setUploadedLogo(null);
     setLogoSize(150);
     setLogoPosition({ x: 0, y: 0 });
+    setLogoRotation(0);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -166,6 +190,32 @@ export default function Page() {
                   />
                 </div>
 
+             
+
+
+             
+<div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Logo Rotation: {logoRotation}°
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="360"
+                    value={logoRotation}
+                    onChange={(e) => setLogoRotation(Number(e.target.value))}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                  />
+                </div>
+
+                {hasCollision && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <p className="text-sm text-red-800 font-medium">
+                      ⚠️ Warning: Logo is outside the printable area!
+                    </p>
+                  </div>
+                )}
+
                 <div className="mb-6 p-4 bg-blue-50 rounded-lg">
                   <p className="text-sm text-blue-800 font-medium mb-1">
                     💡 Pro Tips:
@@ -222,8 +272,10 @@ export default function Page() {
                     style={{
                       width: `${logoSize}px`,
                       height: `${logoSize}px`,
-                      transform: `translate(${logoPosition.x}px, ${logoPosition.y}px)`,
-                      transition: isDragging ? 'none' : 'transform 0.1s'
+                      transform: `translate(${logoPosition.x}px, ${logoPosition.y}px) rotate(${logoRotation}deg)`,
+                      transition: isDragging ? 'none' : 'transform 0.1s',
+                      border: hasCollision ? '3px solid red' : 'none',
+                      borderRadius: '4px'
                     }}
                     onMouseDown={handleMouseDown}
                   >
